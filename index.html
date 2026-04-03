@@ -1,0 +1,445 @@
+import React, { useState, useMemo } from 'react';
+import { Plus, Edit2, X, Save, AlertTriangle, TrendingUp, ShieldCheck, Info, FileText } from 'lucide-react';
+
+// 초기 데이터 (PDF 내용 기반)
+const initialData = [
+  {
+    id: 1,
+    name: '비료',
+    dept: '농식품부',
+    risk: '2~3개월내 인상',
+    trend: '▶ 871천원/톤으로 판매중(농협, 분기별 조정)\n▶ 원자재가 등 15%이상 변동시 분기별 가격조정可\n▶ 국제 농업용요소價 68% 상승 기준으로 추후 인상 가능성',
+    action: "▶ '25년 월별 판매량 이내로 비료공급(3.27~)\n▶ 요소 비료 수출업체 수출중단 합의(3.30)\n▶ 추경 무기질비료 원료구입자금 +0.3조"
+  },
+  {
+    id: 2,
+    name: '사료',
+    dept: '농식품부',
+    risk: '2~3개월내 인상',
+    trend: '▶ 상반기 사용물량(613만톤) 기확보, 하반기 소요 물량(614만톤) 5월 중 계약 실시\n▶ 곡물가, 환율, 유가 등 현재가 지속 시 하반기 사료 가격 인상 불가피',
+    action: '▶ 농가사료구매자금 조기 배정\n▶ 농협·지방정부·축산단체 등과 논의하여 사료 절감방안 신속히 마련'
+  },
+  {
+    id: 3,
+    name: '포장재·비닐',
+    dept: '산업부',
+    risk: '인상중',
+    trend: '▶ 원료(PP/PE)가격 4월부터 25% 상승 예상\n▶ 포장재 주요기업 제품가격 인상 중 (원지산업, 롯데패키징솔루션 등)\n▶ 프로판, 부탄 가격 상승세',
+    action: "▶ 포장재 원재료 수급상황 모니터링\n▶ 포장재 주요기업 간담회를 통해 가격 인상 자제 요청"
+  },
+  {
+    id: 4,
+    name: 'LPG',
+    dept: '산업부',
+    risk: '1개월내 인상',
+    trend: '▶ 운송기간 등의 영향으로 국내 LPG 가격은 한달전 국제 LPG 가격의 영향을 받음\n▶ 국제 LPG 가격 급등으로 인해 5월 국내 LPG 가격은 약 100원/kg 상승 전망',
+    action: '▶ 4월중 인상폭, 인상시기 등 조율 위해 업계와 협의 추진'
+  },
+  {
+    id: 5,
+    name: '페인트',
+    dept: '산업부',
+    risk: '인상중',
+    trend: '▶ 노루, 삼화 제품가 인상 <3.23부터 20-55%>\n▶ KCC 인상철회(4.1), 제비스코 15% 인상통보(4.6~)',
+    action: '▶ 유관협회 통해 업체별 원료 재고 수준, 수요·공급물량 등 파악중(~4.2)\n▶ 5社 담합·부당 가격인상 여부 점검 위한 현장조사 중(3.30~)'
+  },
+  {
+    id: 6,
+    name: '공중위생',
+    dept: '복지부',
+    risk: '인상동향 無',
+    trend: '▶ 대부분의 세탁소에서 가격인상 동향 없으나, 소수 동네세탁소는 영업여건 악화로 인상 움직임\n▶ 목욕·찜질, 이·미용은 가격 인상 동향 無',
+    action: '▶ 영업자단체와 소통 통해 가격안정 협조 요청 및 가격 모니터링 지속'
+  },
+  {
+    id: 7,
+    name: '택배',
+    dept: '국토부',
+    risk: '인상동향 無',
+    trend: '▶ 경쟁심화 등으로 택배이용료(3~5천원) 인상동향 無',
+    action: '▶ 심야 운행 화물차량 고속도로 통행료 면제 시행 (5월)'
+  },
+  {
+    id: 8,
+    name: '이삿짐',
+    dept: '국토부',
+    risk: '인상동향 無',
+    trend: '▶ 이삿짐 운송료(6~64만원) 변동없음\n▶ 인건비가 대부분이며 운송료 비중은 20% 이하',
+    action: '▶ 지속적인 동향 모니터링'
+  },
+  {
+    id: 9,
+    name: '자동차 수리비',
+    dept: '국토부',
+    risk: '인상중',
+    trend: '▶ 자동차 도료 ~40%, 시너 40~55% 인상\n▶ 엔진오일 18~35% 인상, 타이어 변동\n▶ 현재 4월 추가인상 동향은 없음',
+    action: '▶ 정비연합회 등 관련단체와 협의하여 재고 확인, 수리비 상승 억제방안 등 논의 및 모니터링'
+  },
+  {
+    id: 10,
+    name: '항공료',
+    dept: '국토부',
+    risk: '인상중',
+    trend: '▶ 대한항공 4월 유류할증료 인상\n▶ 국내선: 6,600원 → 7,700원\n▶ 국제선: 1.4~9.9만원 → 4.2~30.3만원',
+    action: '▶ 기본운임 상한 준수여부 집중 감독\n▶ 재무개선 조치 일정기간 유예 추진 (4월 중순)'
+  },
+  {
+    id: 11,
+    name: '일회용 기저귀',
+    dept: '식약처',
+    risk: '인상동향 無',
+    trend: '▶ 가격인상 동향 無 (온라인 유통망 모니터링)\n▶ 다만, 일부 성인용 기저귀 업체는 원료가격 상승으로 4월 중순부터 가격인상 검토중',
+    action: '▶ 온라인 유통망 가격 모니터링 지속\n▶ 대체포장재 표시규제 완화 검토'
+  }
+];
+
+const riskLevels = ['인상중', '1개월내 인상', '2~3개월내 인상', '인상동향 無'];
+
+// Tailwind 클래스가 적용되지 않는 환경을 대비하여 인라인 스타일 적용
+const riskColors = {
+  '인상중': { backgroundColor: '#ef4444', color: '#ffffff', borderColor: '#dc2626', boxShadow: '0 4px 6px -1px rgba(254, 226, 226, 0.5)' },
+  '1개월내 인상': { backgroundColor: '#fb923c', color: '#ffffff', borderColor: '#f97316', boxShadow: '0 4px 6px -1px rgba(255, 237, 213, 0.5)' },
+  '2~3개월내 인상': { backgroundColor: '#fde047', color: '#1e293b', borderColor: '#facc15', boxShadow: '0 4px 6px -1px rgba(254, 249, 195, 0.5)' },
+  '인상동향 無': { backgroundColor: '#34d399', color: '#ffffff', borderColor: '#10b981', boxShadow: '0 4px 6px -1px rgba(209, 250, 229, 0.5)' }
+};
+
+const riskLightColors = {
+  '인상중': { backgroundColor: '#fef2f2', color: '#991b1b', borderColor: '#fecaca' },
+  '1개월내 인상': { backgroundColor: '#fff7ed', color: '#9a3412', borderColor: '#fed7aa' },
+  '2~3개월내 인상': { backgroundColor: '#fefce8', color: '#854d0e', borderColor: '#fef08a' },
+  '인상동향 無': { backgroundColor: '#ecfdf5', color: '#065f46', borderColor: '#a7f3d0' }
+};
+
+export default function App() {
+  const [items, setItems] = useState(initialData);
+  const [selectedItem, setSelectedItem] = useState(null);
+  const [isEditing, setIsEditing] = useState(false);
+  const [isAdding, setIsAdding] = useState(false);
+  const [formData, setFormData] = useState({});
+
+  // 위험도별 항목 그룹화
+  const groupedItems = useMemo(() => {
+    const groups = {
+      '인상중': [],
+      '1개월내 인상': [],
+      '2~3개월내 인상': [],
+      '인상동향 無': []
+    };
+    items.forEach(item => {
+      if (groups[item.risk]) {
+        groups[item.risk].push(item);
+      }
+    });
+    return groups;
+  }, [items]);
+
+  const handleOpenDetail = (item) => {
+    setSelectedItem(item);
+    setFormData(item);
+    setIsEditing(false);
+    setIsAdding(false);
+  };
+
+  const handleCloseModal = () => {
+    setSelectedItem(null);
+    setIsAdding(false);
+  };
+
+  const handleEditClick = () => {
+    setIsEditing(true);
+  };
+
+  const handleAddClick = () => {
+    setFormData({
+      id: Date.now(),
+      name: '',
+      dept: '',
+      risk: '인상동향 無',
+      trend: '',
+      action: ''
+    });
+    setIsAdding(true);
+    setSelectedItem(null);
+  };
+
+  const handleInputChange = (e) => {
+    const { name, value } = e.target;
+    setFormData({ ...formData, [name]: value });
+  };
+
+  const handleSave = () => {
+    if (isAdding) {
+      setItems([...items, formData]);
+      setIsAdding(false);
+    } else {
+      setItems(items.map(item => item.id === formData.id ? formData : item));
+      setSelectedItem(formData);
+      setIsEditing(false);
+    }
+  };
+
+  const handleDelete = (id) => {
+    if (window.confirm('이 품목을 삭제하시겠습니까?')) {
+      setItems(items.filter(item => item.id !== id));
+      handleCloseModal();
+    }
+  };
+
+  return (
+    <div style={{ minHeight: '100vh', backgroundColor: '#f8fafc', padding: '2rem', fontFamily: 'sans-serif' }}>
+      <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
+        
+        {/* 헤더 섹션 */}
+        <header style={{ marginBottom: '2rem', backgroundColor: '#ffffff', padding: '1.5rem', borderRadius: '1rem', boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)', border: '1px solid #f1f5f9', display: 'flex', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div>
+            <h1 style={{ fontSize: '1.875rem', fontWeight: 'bold', color: '#1e293b', display: 'flex', alignItems: 'center', gap: '0.5rem', margin: 0 }}>
+              <TrendingUp style={{ color: '#2563eb' }} />
+              핵심 품목별 수급 동향 히트맵
+            </h1>
+            <p style={{ color: '#64748b', marginTop: '0.5rem', fontSize: '1rem', marginBottom: 0 }}>
+              주요 품목별 가격 인상 위험도를 모니터링하고 대응 조치를 관리하는 대시보드입니다.
+            </p>
+          </div>
+          <button
+            onClick={handleAddClick}
+            style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', backgroundColor: '#2563eb', color: '#ffffff', padding: '0.625rem 1.25rem', borderRadius: '0.75rem', fontWeight: '500', border: 'none', cursor: 'pointer', boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)' }}
+          >
+            <Plus size={18} />
+            신규 품목 추가
+          </button>
+        </header>
+
+        {/* 요약 현황판 */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '1rem', marginBottom: '2rem' }}>
+          {riskLevels.map(risk => (
+            <div key={`summary-${risk}`} style={{ padding: '1rem', borderRadius: '0.75rem', border: `1px solid ${riskLightColors[risk].borderColor}`, backgroundColor: riskLightColors[risk].backgroundColor, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <div>
+                <p style={{ fontSize: '0.875rem', fontWeight: '600', opacity: 0.8, margin: 0, color: riskLightColors[risk].color }}>{risk}</p>
+                <p style={{ fontSize: '1.5rem', fontWeight: 'bold', marginTop: '0.25rem', marginBottom: 0, color: riskLightColors[risk].color }}>{groupedItems[risk].length}건</p>
+              </div>
+              <div style={{ width: '2.5rem', height: '2.5rem', borderRadius: '9999px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#ffffff', backgroundColor: riskColors[risk].backgroundColor }}>
+                {risk === '인상중' && <AlertTriangle size={20} />}
+                {risk === '1개월내 인상' && <TrendingUp size={20} />}
+                {risk === '2~3개월내 인상' && <Info size={20} />}
+                {risk === '인상동향 無' && <ShieldCheck size={20} />}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* 메인 히트맵 보드 */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+          {riskLevels.map(risk => (
+            <div key={`board-${risk}`} style={{ backgroundColor: '#ffffff', borderRadius: '1rem', padding: '1.5rem', boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)', border: '1px solid #f1f5f9' }}>
+              <h2 style={{ fontSize: '1.125rem', fontWeight: 'bold', color: '#1e293b', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem', borderBottom: '1px solid #e2e8f0', paddingBottom: '0.75rem', marginTop: 0 }}>
+                <span style={{ width: '0.75rem', height: '0.75rem', borderRadius: '9999px', backgroundColor: riskColors[risk].backgroundColor }}></span>
+                {risk} <span style={{ color: '#94a3b8', fontSize: '0.875rem', fontWeight: 'normal', marginLeft: '0.5rem' }}>({groupedItems[risk].length})</span>
+              </h2>
+              
+              {groupedItems[risk].length > 0 ? (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '0.75rem' }}>
+                  {groupedItems[risk].map(item => (
+                    <button
+                      key={item.id}
+                      onClick={() => handleOpenDetail(item)}
+                      style={{ 
+                        position: 'relative', 
+                        padding: '1rem', 
+                        borderRadius: '0.75rem', 
+                        border: `2px solid ${riskColors[item.risk].borderColor}`, 
+                        textAlign: 'left',
+                        cursor: 'pointer',
+                        backgroundColor: riskColors[item.risk].backgroundColor,
+                        color: riskColors[item.risk].color,
+                        boxShadow: riskColors[item.risk].boxShadow,
+                        minHeight: '100px',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'flex-start'
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.5rem', width: '100%' }}>
+                        <span style={{ fontSize: '0.75rem', fontWeight: '500', padding: '0.25rem 0.5rem', borderRadius: '0.375rem', backgroundColor: 'rgba(255, 255, 255, 0.2)', backdropFilter: 'blur(4px)' }}>
+                          {item.dept}
+                        </span>
+                      </div>
+                      <h3 style={{ fontWeight: 'bold', fontSize: '1.125rem', lineHeight: '1.25', margin: 0 }}>{item.name}</h3>
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <div style={{ color: '#94a3b8', fontSize: '0.875rem', padding: '1rem 0', textAlign: 'center', backgroundColor: '#f8fafc', borderRadius: '0.75rem', border: '1px dashed #e2e8f0' }}>
+                  해당 위험도의 품목이 없습니다.
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+
+      </div>
+
+      {/* 모달 (상세보기 / 수정 / 추가) */}
+      {(selectedItem || isAdding) && (
+        <div style={{ position: 'fixed', inset: 0, zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem', backgroundColor: 'rgba(15, 23, 42, 0.5)', backdropFilter: 'blur(4px)' }}>
+          <div style={{ backgroundColor: '#ffffff', borderRadius: '1rem', width: '100%', maxWidth: '768px', maxHeight: '90vh', overflowY: 'auto', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)', display: 'flex', flexDirection: 'column' }}>
+            
+            {/* 모달 헤더 */}
+            <div style={{ padding: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #e2e8f0', backgroundColor: isAdding ? '#eff6ff' : riskLightColors[formData.risk].backgroundColor }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                {!isAdding && !isEditing && (
+                  <span style={{ padding: '0.25rem 0.75rem', fontSize: '0.75rem', fontWeight: 'bold', borderRadius: '0.5rem', backgroundColor: riskColors[formData.risk].backgroundColor, color: riskColors[formData.risk].color, boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)' }}>
+                    {formData.risk}
+                  </span>
+                )}
+                <h2 style={{ fontSize: '1.5rem', fontWeight: 'bold', color: '#1e293b', margin: 0 }}>
+                  {isAdding ? '신규 품목 등록' : (isEditing ? '품목 정보 수정' : formData.name)}
+                </h2>
+                {!isAdding && !isEditing && (
+                  <span style={{ fontSize: '0.875rem', fontWeight: '500', color: '#475569', backgroundColor: 'rgba(255, 255, 255, 0.6)', padding: '0.25rem 0.5rem', borderRadius: '0.375rem', border: '1px solid #e2e8f0' }}>
+                    {formData.dept}
+                  </span>
+                )}
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                {selectedItem && !isEditing && (
+                  <button onClick={handleEditClick} style={{ padding: '0.5rem', color: '#475569', backgroundColor: 'transparent', border: 'none', cursor: 'pointer', borderRadius: '0.5rem' }}>
+                    <Edit2 size={20} />
+                  </button>
+                )}
+                <button onClick={handleCloseModal} style={{ padding: '0.5rem', color: '#475569', backgroundColor: 'transparent', border: 'none', cursor: 'pointer', borderRadius: '0.5rem' }}>
+                  <X size={20} />
+                </button>
+              </div>
+            </div>
+
+            {/* 모달 본문 */}
+            <div style={{ padding: '1.5rem', flex: 1 }}>
+              {isEditing || isAdding ? (
+                // --- 수정/추가 폼 모드 ---
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.25rem' }}>
+                    <div>
+                      <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: 'bold', color: '#334155', marginBottom: '0.25rem' }}>품목명</label>
+                      <input
+                        type="text"
+                        name="name"
+                        value={formData.name}
+                        onChange={handleInputChange}
+                        style={{ width: '100%', padding: '0.75rem', border: '1px solid #cbd5e1', borderRadius: '0.75rem', outline: 'none', boxSizing: 'border-box' }}
+                        placeholder="예: 밀가루"
+                      />
+                    </div>
+                    <div>
+                      <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: 'bold', color: '#334155', marginBottom: '0.25rem' }}>소관 부처</label>
+                      <input
+                        type="text"
+                        name="dept"
+                        value={formData.dept}
+                        onChange={handleInputChange}
+                        style={{ width: '100%', padding: '0.75rem', border: '1px solid #cbd5e1', borderRadius: '0.75rem', outline: 'none', boxSizing: 'border-box' }}
+                        placeholder="예: 농식품부"
+                      />
+                    </div>
+                  </div>
+                  
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: 'bold', color: '#334155', marginBottom: '0.25rem' }}>위험도 (인상 시기)</label>
+                    <select
+                      name="risk"
+                      value={formData.risk}
+                      onChange={handleInputChange}
+                      style={{ width: '100%', padding: '0.75rem', border: '1px solid #cbd5e1', borderRadius: '0.75rem', outline: 'none', backgroundColor: '#ffffff', boxSizing: 'border-box' }}
+                    >
+                      {riskLevels.map(risk => (
+                        <option key={risk} value={risk}>{risk}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: 'bold', color: '#334155', marginBottom: '0.25rem' }}>동향 및 전망</label>
+                    <textarea
+                      name="trend"
+                      value={formData.trend}
+                      onChange={handleInputChange}
+                      rows={4}
+                      style={{ width: '100%', padding: '0.75rem', border: '1px solid #cbd5e1', borderRadius: '0.75rem', outline: 'none', resize: 'vertical', boxSizing: 'border-box' }}
+                      placeholder="가격 동향 및 향후 전망을 입력하세요."
+                    />
+                  </div>
+
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: 'bold', color: '#334155', marginBottom: '0.25rem' }}>조치사항</label>
+                    <textarea
+                      name="action"
+                      value={formData.action}
+                      onChange={handleInputChange}
+                      rows={4}
+                      style={{ width: '100%', padding: '0.75rem', border: '1px solid #cbd5e1', borderRadius: '0.75rem', outline: 'none', resize: 'vertical', boxSizing: 'border-box' }}
+                      placeholder="정부 또는 부처의 조치사항을 입력하세요."
+                    />
+                  </div>
+                </div>
+              ) : (
+                // --- 상세보기 모드 ---
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+                  <div style={{ backgroundColor: '#f8fafc', padding: '1.25rem', borderRadius: '0.75rem', border: '1px solid #f1f5f9' }}>
+                    <h3 style={{ fontSize: '0.875rem', fontWeight: 'bold', color: '#64748b', marginBottom: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: 0 }}>
+                      <TrendingUp size={16} /> 동향 및 전망
+                    </h3>
+                    <div style={{ color: '#1e293b', lineHeight: '1.625', whiteSpace: 'pre-wrap', fontWeight: '500' }}>
+                      {selectedItem.trend}
+                    </div>
+                  </div>
+                  
+                  <div style={{ backgroundColor: '#eff6ff', padding: '1.25rem', borderRadius: '0.75rem', border: '1px solid #dbeafe' }}>
+                    <h3 style={{ fontSize: '0.875rem', fontWeight: 'bold', color: '#2563eb', marginBottom: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: 0 }}>
+                      <ShieldCheck size={16} /> 조치사항 (대응방안)
+                    </h3>
+                    <div style={{ color: '#1e293b', lineHeight: '1.625', whiteSpace: 'pre-wrap', fontWeight: '500' }}>
+                      {selectedItem.action}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* 모달 푸터 (액션 버튼) */}
+            {(isEditing || isAdding) && (
+              <div style={{ padding: '1.5rem', borderTop: '1px solid #e2e8f0', backgroundColor: '#f8fafc', borderBottomLeftRadius: '1rem', borderBottomRightRadius: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                {isEditing && (
+                  <button 
+                    onClick={() => handleDelete(formData.id)}
+                    style={{ padding: '0.5rem 1rem', color: '#dc2626', fontWeight: '500', backgroundColor: 'transparent', border: 'none', cursor: 'pointer', borderRadius: '0.5rem' }}
+                  >
+                    삭제
+                  </button>
+                )}
+                {!isEditing && <div></div>}
+                <div style={{ display: 'flex', gap: '0.75rem' }}>
+                  <button
+                    onClick={() => {
+                      if (isAdding) handleCloseModal();
+                      else setIsEditing(false);
+                    }}
+                    style={{ padding: '0.625rem 1.25rem', color: '#475569', fontWeight: '500', backgroundColor: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '0.75rem', cursor: 'pointer' }}
+                  >
+                    취소
+                  </button>
+                  <button
+                    onClick={handleSave}
+                    style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.625rem 1.25rem', color: '#ffffff', fontWeight: 'bold', backgroundColor: '#2563eb', border: 'none', borderRadius: '0.75rem', cursor: 'pointer', boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)' }}
+                  >
+                    <Save size={18} />
+                    저장하기
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+    </div>
+  );
+}
